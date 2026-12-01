@@ -1495,7 +1495,8 @@ void main(){
   float n=vn(px/1.7)*.55+vn(px/3.9)*.45;          // 縁の核生成のばらつき（画素スケール）
   f=clamp(f+(n-.5)*1.3*f*(1.-f),0.,1.);
   float ed=min(min(px.x,cp.x-px.x),min(px.y,cp.y-px.y));
-  f*=smoothstep(-16.,64.,ed);                     // 画面の縁は曇りが薄れる
+  ed+=(vn(px/80.+u_seed)-.5)*130.+(vn(px/28.+u_seed*1.7)-.5)*40.;   // 縁の形は、息の当たり方でふぞろいになる
+  f*=smoothstep(-10.,60.,ed);                     // 画面の縁は曇りが薄れる
   // 指で拭いた字：粒がなくなり透明に。薄い水膜でわずかに歪む
   float wk=smoothstep(.1,.9,texture2D(u_gm,uv).a);
   f*=1.-wk;
@@ -1504,7 +1505,7 @@ void main(){
   vec3 Wd=wide(uv); float lum=dot(Wd,vec3(.299,.587,.114));
   vec3 col=S*(1.-f*.97);
   col+=Wd*f*.6;
-  col+=f*(.27+.16*(1.-lum))*vec3(.88,.92,.97);
+  col+=f*(.27+.16*(1.-lum))*(1.+.18*lo)*vec3(.88,.92,.97);   // 厚いところは少し白い（大きなスケールの濃淡だけ）
   float g=pow(clamp(m,0.,1.),.333);                // 粒の大きさ ∝ M^(1/3)：育つほどきらめきが増える
   col+=step(1.-.025*f*(.2+g),h21(floor(gl_FragCoord.xy)+3.7))*.1*f;
   col*=1.-(h21(floor(gl_FragCoord.xy*.5))-.5)*.025*f;
@@ -1846,13 +1847,14 @@ let gmKey = '';
 // 曇りの進み方（ほかの時計と同じ6:4）
 // ・時計を出すと、息がかかって約0.9秒で画面いっぱいに曇る（br）。端ほど薄い
 // ・時計の6秒のあいだは、蒸発がわずかに進む（外側がほんの少し縮む）
-// ・映像だけになると、蒸発が加速して（最初ゆっくり、最後にスッと）約2.4秒で外側から内側へ縮んで消える（ev）
-const BREATH_MS = 900, CLEAR_MS = 2400;
-let gTest = null, gOnAt = -1, gOffAt = -1, gSeed = 0, gEv0 = 0;
+// ・映像だけになると、蒸発が加速して（最初ゆっくり、最後にスッと）約2.8秒で外側から内側へ縮んで消える（ev）。そのあいだも秒は刻む
+const BREATH_MS = 700, CLEAR_MS = 2800;
+let gTest = null, gOnAt = -1, gOffAt = -1, gSeed = 0, gEv0 = 0, glassPre = false;   // glassPre：札が出る0.5秒前から息をかけ始める
 function glassA(){
   const now = performance.now();
   if (gTest !== null) return { br:1, ev:.15 + 2 * gTest * gTest };
-  if (cardOn){ if (gOnAt < 0 || gOffAt >= 0){ gOnAt = now; gOffAt = -1; gSeed = Math.random() * 50; } }   // 息の当たり方を毎回変える
+  if (cardOn) glassPre = false;
+  if (cardOn || glassPre){ if (gOnAt < 0 || gOffAt >= 0){ gOnAt = now; gOffAt = -1; gSeed = Math.random() * 50; } }   // 息の当たり方を毎回変える
   else if (gOnAt >= 0 && gOffAt < 0) gOffAt = now;
   if (gOnAt < 0) return { br:0, ev:0 };
   const tb = Math.min(1, (now - gOnAt) / BREATH_MS), br = tb * tb * (3 - 2 * tb);
@@ -1876,9 +1878,9 @@ const STROKES = {
   '8':[[[.74, .14], [.5, 0], [.26, .12], [.3, .34], [.7, .58], [.8, .8], [.5, 1], [.2, .8], [.3, .58], [.7, .34], [.74, .14]]],
   '9':[[[.78, .36], [.5, .5], [.22, .34], [.34, .04], [.66, .02], [.8, .26], [.72, .7], [.6, 1]]],
 };
-const WRITE_MS = 380, WRITE_GAP = 170;   // 1字を書くのにかかる時間と、次の字を書き始めるまでの間
+const WRITE_MS = 330, WRITE_GAP = 170;   // 1字を書くのにかかる時間と、次の字を書き始めるまでの間
 let gw = [], gwOn = false, gwAt = 0;   // 位置ごとの {ch, t0, prev, pt}
-const REFOG_MS = 260, WRITE_DELAY = 700;   // 変わった字は、まず曇り直してから書き直す／最初の字は息で曇ってから書く
+const REFOG_MS = 260, WRITE_DELAY = 250, FIRST_GAP = 110;   // 変わった字は、まず曇り直してから書き直す／最初の字は息で曇ってから書く
 const gmScr = document.createElement('canvas'); gmScr.width = gmScr.height = 1024;
 function drawStrokes(c, ch, x, y, w, h, p, lw){
   const st = STROKES[ch]; if (!st) return;
@@ -1890,18 +1892,25 @@ function drawStrokes(c, ch, x, y, w, h, p, lw){
   c.stroke();
 }
 function drawGlassMask(){
-  if (!cardOn && !glassDirty){ gwOn = false; return; }   // 札が引っ込んだあとは描き直さない（曇りが晴れるだけ）
+  // 札が出る少し前（息をかけ始める）から、札が引っ込んで曇りが晴れきるまで、毎秒の数字を書き続ける
+  const live = cardOn || glassPre, clearing = !live && gOffAt >= 0;
+  if (!live && !clearing && !glassDirty){ gwOn = false; return; }
   const now = performance.now();
   // いちばん上の札から、文字の位置と書体を写す（札そのものは見えない）
   let top = null; cards.forEach(el => { if (!top || (+el.style.zIndex || 0) > (+top.style.zIndex || 0)) top = el; });
   const coach = document.body.classList.contains('coaching');
-  const tm = top && top.querySelector('.ctime'), text = tm && !coach && cardOn ? tm.textContent : '';
+  const tm = top && top.querySelector('.ctime');
+  let text = '';
+  if (tm && !coach){
+    if (cardOn) text = tm.textContent;
+    else if (live || clearing){ const d = new Date(Date.now() + (glassPre ? 1000 : 0)); text = p2(d.getHours()) + '\n' + p2(d.getMinutes()) + '\n' + p2(d.getSeconds()); }
+  }
   const lines = text ? text.split('\n') : [];
   const ts = tm ? getComputedStyle(tm) : null, rc = tm ? tm.getBoundingClientRect() : null;
   // 札が出た瞬間に、1字ずつ順に書き始める。以後は変わった字だけ書き直す
-  if (cardOn && !gwOn){ gwOn = true; gw = []; gwAt = now; }
+  if (live && !gwOn){ gwOn = true; gw = []; gwAt = now; }
   let idx = 0, order = 0;
-  lines.forEach(ln => [...ln].forEach(ch => { const g = gw[idx]; if (!g) gw[idx] = { ch, t0:Math.max(now, gwAt + WRITE_DELAY) + order * WRITE_GAP }; else if (g.ch !== ch) gw[idx] = { ch, t0:now + REFOG_MS * .6, prev:g.ch, pt:now }; idx++; order++; }));
+  lines.forEach(ln => [...ln].forEach(ch => { const g = gw[idx]; if (!g) gw[idx] = { ch, t0:Math.max(now, gwAt + WRITE_DELAY) + order * FIRST_GAP }; else if (g.ch !== ch) gw[idx] = { ch, t0:now + REFOG_MS * .6, prev:g.ch, pt:now }; idx++; order++; }));
   gw.length = idx;
   const prog = gw.map(g => Math.max(0, Math.min(1, (now - g.t0) / WRITE_MS)));
   const fade = gw.map(g => g.prev ? Math.max(0, 1 - (now - g.pt) / REFOG_MS) : 0);   // 前の字が曇り直していく
@@ -2001,6 +2010,7 @@ function tickClock(){
       // 1枚目が画面を覆いきったら、裏の映像を止める（自分で一時停止している場合はそのまま）
       if (!cardHold && !holdTimer) holdTimer = setTimeout(() => { holdTimer = null; if (cardOn && clockMode === 'panel') setHold(true); }, reduce ? 0 : 600);
     } else if (k === 7) cardOut();
+    if (k === 0 && clockMode === 'glass') setTimeout(() => { if (running && clockMode === 'glass' && !cardOn) glassPre = true; }, 500); setTimeout(() => { if (!cardOn) glassPre = false; }, 1600);   // ガラス：札が出る0.5秒前から曇らせ始める
   }
   if (!reduce && glitchOn) burst = Math.max(burst, s % 10 === 0 ? 1.1 : .8);
   if (!reduce && punchOn && running) zoom = Math.max(zoom, (s % 10 === 0 ? .1 : .034) * (.35 + 1.3 * punchAmt));   // グリッチONのときは、毎秒の音に合わせて映像を乱す
