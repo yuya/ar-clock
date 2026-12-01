@@ -1882,42 +1882,51 @@ function glassA(){
 // ・小さくなりすぎたら止まって、その場に粒として残る
 const drCv = document.createElement('canvas'), drHd = new Float32Array(48);
 let drips = [], drDirty = true, drT = 0, drNext = 0, drOn = false;
+const DRIP_MAX = 8, DRIP_MIN_RUN = 2;   // 画面の雫は最大8つ、垂れている最中のものは常に2つ以上
+function dripNew(){ return { x:W * (.06 + .88 * Math.random()), y:H * (.03 + .5 * Math.random()), r0:4 + Math.random() * 3.5, r:0, v:0, st:'grow', t:0, pin:0, dx:(Math.random() - .5) * .2, wait:.15 + Math.random() * .4 }; }
+function dripMove(d, dt, c, s){
+  if (d.st === 'grow'){ d.t += dt; d.r = d.r0 * Math.min(1, d.t / .4); if (d.t > .4 + d.wait) d.st = 'slide'; return; }
+  if (d.st !== 'slide') return;
+  if (d.pin > 0){ d.pin -= dt; return; }
+  d.v = Math.min(260, d.v + 700 * dt * (d.r / 5));          // 大きい粒ほど速い
+  const dy = d.v * dt; if (dy <= 0) return;
+  d.dx = Math.max(-.3, Math.min(.3, d.dx + (Math.random() - .5) * 3 * dt));
+  const x0 = d.x, y0 = d.y; d.y += dy; d.x += d.dx * dy;
+  c.lineWidth = Math.max(1, d.r * 1.15 * (.85 + .3 * Math.random()) * s);
+  c.beginPath(); c.moveTo(x0 * s, y0 * s); c.lineTo(d.x * s, d.y * s); c.stroke(); drDirty = true;
+  if (Math.random() < dy * .035){   // 跡には、取り残された小さな粒がまばらに残る
+    const ox = (Math.random() - .5) * d.r, oy = Math.random() * dy;
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc((x0 + ox) * s, (y0 + oy) * s, (.6 + Math.random() * .9) * s, 0, 6.29); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  if (Math.random() < dy * .006){ d.pin = .08 + Math.random() * .5; d.v = 0; d.r *= .93; }   // 引っかかって止まる
+  d.r -= dy * .0008;
+  if (d.r < 2.6){ d.st = 'rest'; d.r = 2.6; }
+  if (d.y > H + 20) d.st = 'gone';
+}
 function dripStep(g){
   const now = performance.now(), dt = drT ? Math.min(.05, (now - drT) / 1000) : 0; drT = now;
   const s = Math.min(1, 520 / W), cw = Math.max(2, Math.round(W * s)), ch = Math.max(2, Math.round(H * s));
   if (drCv.width !== cw || drCv.height !== ch){ drCv.width = cw; drCv.height = ch; drDirty = true; }
   const c = drCv.getContext('2d');
-  const fogged = g.br >= .95 && g.ev <= .21;   // 曇りきっているあいだだけ、雫ができて垂れる
   if (g.br <= 0){ if (drOn){ drips = []; c.clearRect(0, 0, cw, ch); drDirty = true; drOn = false; drHd.fill(0); } return; }
-  if (!drOn){ drOn = true; drNext = now + 700 + Math.random() * 600; }
-  if (fogged && !reduce && now > drNext && drips.filter(d => d.st !== 'rest').length < 4){
-    drips.push({ x:W * (.06 + .88 * Math.random()), y:H * (.04 + .5 * Math.random()), r0:4 + Math.random() * 3.5, r:0, v:0, st:'grow', t:0, pin:0, dx:(Math.random() - .5) * .2, wait:.25 + Math.random() * .5 });
-    drNext = now + 350 + Math.random() * 900;
-  }
   c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.fillStyle = '#000';
-  for (const d of drips){
-    if (d.st === 'grow'){ d.t += dt; d.r = d.r0 * Math.min(1, d.t / .4); if (d.t > .4 + d.wait) d.st = 'slide'; continue; }
-    if (d.st !== 'slide') continue;
-    if (d.pin > 0){ d.pin -= dt; continue; }
-    d.v = Math.min(260, d.v + 700 * dt * (d.r / 5));          // 大きい粒ほど速い
-    const dy = d.v * dt; if (dy <= 0) continue;
-    d.dx = Math.max(-.3, Math.min(.3, d.dx + (Math.random() - .5) * 3 * dt));
-    const x0 = d.x, y0 = d.y; d.y += dy; d.x += d.dx * dy;
-    c.lineWidth = Math.max(1, d.r * 1.15 * (.85 + .3 * Math.random()) * s);
-    c.beginPath(); c.moveTo(x0 * s, y0 * s); c.lineTo(d.x * s, d.y * s); c.stroke(); drDirty = true;
-    if (Math.random() < dy * .035){   // 跡には、取り残された小さな粒がまばらに残る
-      const ox = (Math.random() - .5) * d.r, oy = Math.random() * dy;
-      c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc((x0 + ox) * s, (y0 + oy) * s, (.6 + Math.random() * .9) * s, 0, 6.29); c.fill(); c.globalCompositeOperation = 'source-over'; }
-    if (Math.random() < dy * .006){ d.pin = .08 + Math.random() * .5; d.v = 0; d.r *= .93; }   // 引っかかって止まる
-    d.r -= dy * .0008;
-    if (d.r < 2.6){ d.st = 'rest'; d.r = 2.6; }
-    if (d.y > H + 20) d.st = 'gone';
+  if (!drOn){   // 曇った時点で、すでに1〜4つの雫がついていて、それぞれ途中まで垂れている（垂れ具合もばらばら）
+    drOn = true; drNext = now + 300 + Math.random() * 700;
+    if (!reduce){ const n = 1 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < n; k++){ const d = dripNew(); d.st = 'slide'; d.r = d.r0; const T = .2 + Math.random() * 2.6; for (let t = 0; t < T && d.st === 'slide'; t += .02) dripMove(d, .02, c, s); if (d.st !== 'gone') drips.push(d); } }
   }
+  if (g.ev <= .21 && !reduce){
+    const run = drips.filter(d => d.st === 'grow' || d.st === 'slide').length;
+    if (run < DRIP_MIN_RUN || (now > drNext && drips.length < DRIP_MAX)){
+      if (drips.length < DRIP_MAX) drips.push(dripNew());
+      else { const r = drips.find(d => d.st === 'rest'); if (r){ r.st = 'slide'; r.r = Math.max(r.r, 3.5); r.v = 0; } }   // 満員なら、止まっていた粒がまた動き出す（上から水が来て重くなる）
+      drNext = now + 350 + Math.random() * 900;
+    }
+  }
+  for (const d of drips) dripMove(d, dt, c, s);
   drips = drips.filter(d => d.st !== 'gone');
-  if (drips.length > 12) drips.splice(0, drips.length - 12);
   drHd.fill(0);
   const a = Math.max(0, Math.min(1, 1 - (g.ev - .2) / 1.2));   // 晴れるときは粒も乾いて消える
-  drips.forEach((d, i) => { drHd[i * 4] = d.x; drHd[i * 4 + 1] = d.y; drHd[i * 4 + 2] = d.r; drHd[i * 4 + 3] = a; });
+  drips.forEach((d, i) => { if (i < 12){ drHd[i * 4] = d.x; drHd[i * 4 + 1] = d.y; drHd[i * 4 + 2] = d.r; drHd[i * 4 + 3] = a; } });
 }
 // 手書き：数字ごとの書き順（字の枠を 0〜1 として、上から下へ y が増える）。指でなぞるように、筆が通ったところだけ字が現れる
 const ELL = (cx, cy, rx, ry, a0, dir) => { const o = []; for (let i = 0; i <= 24; i++){ const a = a0 + dir * i / 24 * Math.PI * 2; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
