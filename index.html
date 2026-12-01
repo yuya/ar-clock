@@ -1897,7 +1897,8 @@ function glassA(){
 // ・小さくなりすぎたら止まって、その場に粒として残る
 const drCv = document.createElement('canvas'), drHd = new Float32Array(48), drHs = new Float32Array(48);
 let drips = [], drDirty = true, drT = 0, drNext = 0, drOn = false;
-const DRIP_MAX = 8, DRIP_MIN_RUN = 2;   // 画面の雫は最大8つ、垂れている最中のものは常に2つ以上
+const DRIP_MAX = 4;   // 1回の曇りで雫は最大4つ：最初から0〜1つ、途中から0〜3つ（0のまま終わることもある）
+let drAdd = 0;
 function dripNew(){ return { x:W * (.06 + .88 * Math.random()), y:H * (.03 + .5 * Math.random()), r0:4 + Math.random() * 3.5, r:0, v:0, sd:Math.random(), ax:.85 + Math.random() * .3, tl:(Math.random() - .5) * .5, st:'grow', t:0, pin:0, dx:(Math.random() - .5) * .2, wait:.15 + Math.random() * .4 }; }
 function dripMove(d, dt, c, s){
   if (d.st === 'grow'){ d.t += dt; d.r = d.r0 * Math.min(1, d.t / .4); if (d.t > .4 + d.wait) d.st = 'slide'; return; }
@@ -1924,18 +1925,13 @@ function dripStep(g){
   const c = drCv.getContext('2d');
   if (g.br <= 0){ if (drOn){ drips = []; c.clearRect(0, 0, cw, ch); drDirty = true; drOn = false; drHd.fill(0); } return; }
   c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.fillStyle = '#000';
-  if (!drOn){   // 曇った時点で、すでに1〜4つの雫がついていて、それぞれ途中まで垂れている（垂れ具合もばらばら）
-    drOn = true; drNext = now + 300 + Math.random() * 700;
-    if (!reduce){ const n = 1 + Math.floor(Math.random() * 4);
+  if (!drOn){   // 曇った時点で、0〜1つの雫がすでについていて、途中まで垂れている（垂れ具合はばらばら）
+    drOn = true; drNext = now + 600 + Math.random() * 2500; drAdd = Math.floor(Math.random() * 4);
+    if (!reduce){ const n = Math.floor(Math.random() * 2);
       for (let k = 0; k < n; k++){ const d = dripNew(); d.st = 'slide'; d.r = d.r0; const T = .2 + Math.random() * 2.6; for (let t = 0; t < T && d.st === 'slide'; t += .02) dripMove(d, .02, c, s); if (d.st !== 'gone') drips.push(d); } }
   }
   if (g.ev <= .21 && !reduce){
-    const run = drips.filter(d => d.st === 'grow' || d.st === 'slide').length;
-    if (run < DRIP_MIN_RUN || (now > drNext && drips.length < DRIP_MAX)){
-      if (drips.length < DRIP_MAX) drips.push(dripNew());
-      else { const r = drips.find(d => d.st === 'rest'); if (r){ r.st = 'slide'; r.r = Math.max(r.r, 3.5); r.v = 0; } }   // 満員なら、止まっていた粒がまた動き出す（上から水が来て重くなる）
-      drNext = now + 350 + Math.random() * 900;
-    }
+    if (drAdd > 0 && now > drNext && drips.length < DRIP_MAX){ drips.push(dripNew()); drAdd--; drNext = now + 500 + Math.random() * 1500; }
   }
   for (const d of drips) dripMove(d, dt, c, s);
   drips = drips.filter(d => d.st !== 'gone');
