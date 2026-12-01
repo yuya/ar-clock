@@ -1515,7 +1515,7 @@ void main(){
   fg=mix(fg,sc,q);   // 晴れたところは、ぼけも色抜けも取れる
   // 水滴：本物のガラスの水滴写真（Pexels・高域だけ取り出した明暗）を画面いっぱいに敷き、粒の凹凸で奥の景色を屈折させ、明暗を重ねる
   if(u_dton>.5){
-    vec2 tuv=(uv-.5)*u_dts+u_dtc, e=vec2(1.5/3240.,1.5/2160.);
+    vec2 tuv=(uv-.5)*u_dts+u_dtc, e=vec2(1.5/1600.);
     float h=texture2D(u_dt,tuv).r*2.-1.;
     float hx=texture2D(u_dt,tuv+vec2(e.x,0.)).r-texture2D(u_dt,tuv-vec2(e.x,0.)).r, hy=texture2D(u_dt,tuv+vec2(0.,e.y)).r-texture2D(u_dt,tuv-vec2(0.,e.y)).r;
     float cl=smoothstep(.4,.75,vn(uv*vec2(u_res.x/u_res.y,1.)*2.6+u_sc.z+11.));   // 大きい粒はところどころに固まってつく
@@ -1855,9 +1855,9 @@ function render(now){
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tS.t); gl.uniform1i(PG.u.u_scene, 3);
     if (!dtImg) loadDrops();
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, dtTex); gl.uniform1i(PG.u.u_dt, 4); gl.uniform1f(PG.u.u_dton, dtReady ? 1 : 0);
-    { // 写真(3:2)を画面比率で切り抜く。縦画面は粒のはっきりした中央やや右、横画面は全体
-      const sa = cv.width / cv.height, ta = 3240 / 2160, wf = sa < ta ? sa / ta : 1, hf = sa < ta ? 1 : ta / sa;
-      gl.uniform2f(PG.u.u_dts, wf, hf); gl.uniform2f(PG.u.u_dtc, Math.min(Math.max(.6, wf / 2), 1 - wf / 2), .5); }
+    { // 水滴の素材（正方形）を画面比率で中央から切り抜く
+      const sa = cv.width / cv.height, ta = 1, wf = sa < ta ? sa / ta : 1, hf = sa < ta ? 1 : ta / sa;
+      gl.uniform2f(PG.u.u_dts, wf, hf); gl.uniform2f(PG.u.u_dtc, .5, .5); }
     gl.uniform2f(PG.u.u_res, cv.width, cv.height); { const g = glassA(); gl.uniform1f(PG.u.u_ga, g.ga); gl.uniform1f(PG.u.u_ct, g.ct); gl.uniform1f(PG.u.u_sw, g.sw); gl.uniform3f(PG.u.u_sc, gSeed[0], gSeed[1], gSeed[2]); } gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.activeTexture(gl.TEXTURE0);
   }
