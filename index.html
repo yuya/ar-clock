@@ -1476,7 +1476,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/u_res; vec3 s=vec3(0.);
 //   水分 M = 息の山 P(x)·br − ev：P は中央が厚く端ほど薄い平らな山。蒸発 ev が進むと、薄い外側から内側へ縮んで消える
 //   雲のようなもやもや（中くらいの大きさのノイズ）は使わない。使うのは、息の当たり方のゆるいムラと、画素スケールのきらめきだけ
 const FS_G = PREC + `
-uniform sampler2D u_scene,u_gm,u_wide; uniform vec2 u_res,u_wt; uniform float u_dpr,u_br,u_ev,u_seed;
+uniform sampler2D u_scene,u_gm,u_wide,u_dr; uniform vec2 u_res,u_wt; uniform float u_dpr,u_br,u_ev,u_seed; uniform vec4 u_hd[12];
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
 vec3 wide(vec2 u){ vec3 s=texture2D(u_wide,u).rgb*.12;
@@ -1487,15 +1487,15 @@ void main(){
   vec3 S=texture2D(u_scene,uv).rgb;
   if(u_br<=.001){gl_FragColor=vec4(S,1.);return;}
   vec2 px=gl_FragCoord.xy/u_dpr, cp=u_res/u_dpr, a=vec2(cp.x/cp.y,1.);
-  // 息の山：中央が厚く、端ほど薄い。当たり方のゆるいムラ（低周波だけ）で縁の形が毎回変わる
-  vec2 d=vec2((uv.x-.5)/.46,(1.-uv.y-.47)/.35); float r2=dot(d,d);
+  // 窓の結露：画面いっぱいに均一に曇る（下ほど少し厚い）。晴れるときは外側ほど早く乾き、内側へ縮む
+  vec2 d=vec2((uv.x-.5)/.5,(1.-uv.y-.47)/.5); float r2=dot(d,d);
   vec2 np=uv*a*1.6+u_seed; float lo=(vn(np)-.5)*.7+(vn(np*2.3+5.1)-.5)*.3;
-  float m=min(1.6,3.2*exp(-r2*1.86)*(1.+.35*lo))*u_br-u_ev;   // 吐息の楕円（ガウス分布）：中央に時刻が収まる大きさ。縁は外側ほど薄い
+  float m=1.25*(1.+.2*lo)*(1.+.12*(1.-uv.y))*u_br-u_ev*(.75+.5*r2);
   float f=m>.02?1.-exp(-(m-.02)/.09):0.;
   float n=vn(px/1.7)*.55+vn(px/3.9)*.45;          // 縁の核生成のばらつき（画素スケール）
   f=clamp(f+(n-.5)*1.3*f*(1.-f),0.,1.);
   // 指で拭いた字：粒がなくなり透明に。薄い水膜でわずかに歪む
-  float wk=smoothstep(.1,.9,texture2D(u_gm,uv).a);
+  float wk=max(smoothstep(.1,.9,texture2D(u_gm,uv).a),texture2D(u_dr,uv).a);   // 拭いた字と、雫が垂れた跡
   f*=1.-wk;
   vec2 off=(vec2(vn(px/14.),vn(px/14.+17.))-.5)*wk*.006;
   if(wk>.001) S=texture2D(u_scene,uv+off).rgb;
@@ -1507,6 +1507,16 @@ void main(){
   col+=step(1.-.025*f*(.2+g),h21(floor(gl_FragCoord.xy)+3.7))*.1*f;
   col*=1.-(h21(floor(gl_FragCoord.xy*.5))-.5)*.025*f;
   col+=wk*.015;
+  // 雫：小さな凸レンズ。下がふくらんだしずく形で、中には外の景色が逆さに小さく映る
+  vec2 pt=vec2(px.x,cp.y-px.y);
+  for(int i=0;i<12;i++){ vec4 h=u_hd[i]; if(h.z<=0.) continue;
+    vec2 dd=pt-h.xy; dd.y*=dd.y<0.?1.3:.88;
+    float q=length(dd)/h.z; if(q>=1.) continue;
+    vec2 nn=dd/h.z; float z=sqrt(max(0.,1.-dot(nn,nn)));
+    vec3 L=texture2D(u_scene,uv+vec2(nn.x,-nn.y)*h.z*2.4/cp).rgb;
+    L*=.8+.28*z; L*=1.-.55*pow(1.-z,2.);
+    L+=smoothstep(.86,.98,dot(normalize(vec3(nn.x,-nn.y,z)),normalize(vec3(-.4,.45,.8))))*.55;
+    col=mix(col,L,smoothstep(1.,.86,q)*h.w); }
   gl_FragColor=vec4(col,1.);
 }`;
 const FS_F = PREC + COVER + `
@@ -1723,7 +1733,7 @@ const LOOK_ID = { none:0, manga:1, film:2, pop:3, vivid:4, mini:5, fish:6, therm
 let lineW = Math.min(1, Math.max(0, parseFloat(store.get('lineW', '0.5')) || 0));
 $('lineW').value = lineW;
 $('lineW').addEventListener('input', () => { lineW = parseFloat($('lineW').value); store.set('lineW', String(lineW)); });
-let PG = null, PD = null, tS = null, tD1 = null, tD2 = null, gmTex = null, sw = 0, sh = 0;
+let drTex = null, PG = null, PD = null, tS = null, tD1 = null, tD2 = null, gmTex = null, sw = 0, sh = 0;
 let gl = null, PH = null, PV = null, PF = null, tex = null, tA = null, tB = null, W = 0, H = 0, dpr = 1, srcW = 640, srcH = 360, ww = 0, wh = 0;
 function mkProg(fs, names){
   const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -1752,7 +1762,8 @@ function initGL(){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     tex = mkTex(gl.LINEAR); tA = mkTarget(gl.NEAREST); tB = mkTarget(gl.LINEAR);
-    PG = mkProg(FS_G, ['u_scene', 'u_gm', 'u_wide', 'u_res', 'u_wt', 'u_dpr', 'u_br', 'u_ev', 'u_seed']);
+    PG = mkProg(FS_G, ['u_scene', 'u_gm', 'u_wide', 'u_dr', 'u_res', 'u_wt', 'u_dpr', 'u_br', 'u_ev', 'u_seed', 'u_hd']);
+    drTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, drTex); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); drDirty = true;
     PD = mkProg(FS_D, ['u_src', 'u_res', 'u_step']);
     tS = mkTarget(gl.LINEAR); tD1 = mkTarget(gl.LINEAR); tD2 = mkTarget(gl.LINEAR); sw = sh = 0;
     gmTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, gmTex);
@@ -1832,7 +1843,11 @@ function render(now){
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tS.t); gl.uniform1i(PG.u.u_scene, 3);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tD2.t); gl.uniform1i(PG.u.u_wide, 4);
     gl.uniform2f(PG.u.u_res, cv.width, cv.height); gl.uniform2f(PG.u.u_wt, 1 / tD2.w, 1 / tD2.h); gl.uniform1f(PG.u.u_dpr, dpr);
-    { const g = glassA(); gl.uniform1f(PG.u.u_br, g.br); gl.uniform1f(PG.u.u_ev, g.ev); gl.uniform1f(PG.u.u_seed, gSeed); }
+    { const g = glassA(); gl.uniform1f(PG.u.u_br, g.br); gl.uniform1f(PG.u.u_ev, g.ev); gl.uniform1f(PG.u.u_seed, gSeed);
+      dripStep(g);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, drTex); gl.uniform1i(PG.u.u_dr, 5);
+      if (drDirty){ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, drCv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); drDirty = false; }
+      gl.uniform4fv(PG.u.u_hd, drHd); }
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.activeTexture(gl.TEXTURE0);
   }
@@ -1848,7 +1863,7 @@ const BREATH_MS = 700, CLEAR_MS = 1000;
 let gTest = null, gOnAt = -1, gOffAt = -1, gSeed = 0, gEv0 = 0, glassPre = false, gClearAt = -1;   // glassPre：札が出る0.5秒前から息をかけ始める／gClearAt：6秒目に晴れ始める
 function glassA(){
   const now = performance.now();
-  if (gTest !== null) return { br:1, ev:.2 + 2 * gTest * gTest };
+  if (gTest !== null) return { br:1, ev:gTest > 0 ? .2 + 2 * gTest * gTest : .2 };
   if (cardOn) glassPre = false;
   const on = (cardOn || glassPre) && gClearAt < 0;
   if (on){ if (gOnAt < 0 || gOffAt >= 0){ gOnAt = now; gOffAt = -1; gSeed = Math.random() * 50; } }   // 息の当たり方を毎回変える
@@ -1856,9 +1871,53 @@ function glassA(){
   if (gOnAt < 0){ if (!cardOn) gClearAt = -1; return { br:0, ev:0 }; }
   const tb = Math.min(1, (now - gOnAt) / BREATH_MS), br = tb * tb * (3 - 2 * tb);
   let ev = .2;
-  if (gOffAt >= 0){ const te = Math.max(0, (now - gOffAt) / CLEAR_MS); ev = .2 + 1.6 * te * te;
+  if (gOffAt >= 0){ const te = Math.max(0, (now - gOffAt) / CLEAR_MS); ev = .2 + 1.9 * te * te;
     if (te >= 1){ gOnAt = gOffAt = -1; return { br:0, ev:0 }; } }
   return { br, ev };
+}
+// 雫が垂れる（窓の結露の自然な動き）
+// ・曇ってしばらくすると、ところどころで水がたまって粒になり（ふくらむ）、重さが勝つと下へ滑り出す
+// ・滑り方は stick-slip：加速しては引っかかって止まり、また動き出す。止まるたびに少し水を置いていくので、粒は少しずつ小さくなる
+// ・通った跡は曇りが取れて透明な筋になる。進む向きは少しずつふらつく（ガラス面の汚れで道が曲がる）
+// ・小さくなりすぎたら止まって、その場に粒として残る
+const drCv = document.createElement('canvas'), drHd = new Float32Array(48);
+let drips = [], drDirty = true, drT = 0, drNext = 0, drOn = false;
+function dripStep(g){
+  const now = performance.now(), dt = drT ? Math.min(.05, (now - drT) / 1000) : 0; drT = now;
+  const s = Math.min(1, 520 / W), cw = Math.max(2, Math.round(W * s)), ch = Math.max(2, Math.round(H * s));
+  if (drCv.width !== cw || drCv.height !== ch){ drCv.width = cw; drCv.height = ch; drDirty = true; }
+  const c = drCv.getContext('2d');
+  const fogged = g.br >= .95 && g.ev <= .21;   // 曇りきっているあいだだけ、雫ができて垂れる
+  if (g.br <= 0){ if (drOn){ drips = []; c.clearRect(0, 0, cw, ch); drDirty = true; drOn = false; drHd.fill(0); } return; }
+  if (!drOn){ drOn = true; drNext = now + 700 + Math.random() * 600; }
+  if (fogged && !reduce && now > drNext && drips.filter(d => d.st !== 'rest').length < 4){
+    drips.push({ x:W * (.06 + .88 * Math.random()), y:H * (.04 + .5 * Math.random()), r0:4 + Math.random() * 3.5, r:0, v:0, st:'grow', t:0, pin:0, dx:(Math.random() - .5) * .2, wait:.25 + Math.random() * .5 });
+    drNext = now + 350 + Math.random() * 900;
+  }
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.fillStyle = '#000';
+  for (const d of drips){
+    if (d.st === 'grow'){ d.t += dt; d.r = d.r0 * Math.min(1, d.t / .4); if (d.t > .4 + d.wait) d.st = 'slide'; continue; }
+    if (d.st !== 'slide') continue;
+    if (d.pin > 0){ d.pin -= dt; continue; }
+    d.v = Math.min(260, d.v + 700 * dt * (d.r / 5));          // 大きい粒ほど速い
+    const dy = d.v * dt; if (dy <= 0) continue;
+    d.dx = Math.max(-.3, Math.min(.3, d.dx + (Math.random() - .5) * 3 * dt));
+    const x0 = d.x, y0 = d.y; d.y += dy; d.x += d.dx * dy;
+    c.lineWidth = Math.max(1, d.r * 1.15 * (.85 + .3 * Math.random()) * s);
+    c.beginPath(); c.moveTo(x0 * s, y0 * s); c.lineTo(d.x * s, d.y * s); c.stroke(); drDirty = true;
+    if (Math.random() < dy * .035){   // 跡には、取り残された小さな粒がまばらに残る
+      const ox = (Math.random() - .5) * d.r, oy = Math.random() * dy;
+      c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc((x0 + ox) * s, (y0 + oy) * s, (.6 + Math.random() * .9) * s, 0, 6.29); c.fill(); c.globalCompositeOperation = 'source-over'; }
+    if (Math.random() < dy * .006){ d.pin = .08 + Math.random() * .5; d.v = 0; d.r *= .93; }   // 引っかかって止まる
+    d.r -= dy * .0008;
+    if (d.r < 2.6){ d.st = 'rest'; d.r = 2.6; }
+    if (d.y > H + 20) d.st = 'gone';
+  }
+  drips = drips.filter(d => d.st !== 'gone');
+  if (drips.length > 12) drips.splice(0, drips.length - 12);
+  drHd.fill(0);
+  const a = Math.max(0, Math.min(1, 1 - (g.ev - .2) / 1.2));   // 晴れるときは粒も乾いて消える
+  drips.forEach((d, i) => { drHd[i * 4] = d.x; drHd[i * 4 + 1] = d.y; drHd[i * 4 + 2] = d.r; drHd[i * 4 + 3] = a; });
 }
 // 手書き：数字ごとの書き順（字の枠を 0〜1 として、上から下へ y が増える）。指でなぞるように、筆が通ったところだけ字が現れる
 const ELL = (cx, cy, rx, ry, a0, dir) => { const o = []; for (let i = 0; i <= 24; i++){ const a = a0 + dir * i / 24 * Math.PI * 2; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
@@ -1883,7 +1942,7 @@ function drawStrokes(c, ch, x, y, w, h, p, lw){
   const segs = []; let tot = 0;
   st.forEach(pts => { for (let i = 1; i < pts.length; i++){ const ax = x + pts[i - 1][0] * w, ay = y + pts[i - 1][1] * h, bx = x + pts[i][0] * w, by = y + pts[i][1] * h, L = Math.hypot(bx - ax, by - ay); segs.push({ ax, ay, bx, by, L, start:i === 1 }); tot += L; } });
   let left = tot * p;
-  c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.beginPath();
+  c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.fillStyle = '#000'; c.beginPath();
   for (const s of segs){ if (left <= 0) break; if (s.start) c.moveTo(s.ax, s.ay); const k = Math.min(1, left / s.L); c.lineTo(s.ax + (s.bx - s.ax) * k, s.ay + (s.by - s.ay) * k); left -= s.L; }
   c.stroke();
 }
