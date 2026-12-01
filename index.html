@@ -1494,25 +1494,34 @@ void main(){
     q=clamp((u_sw*1.6-T)/.5,0.,1.); q=q*q*(3.-2.*q);
     qd=clamp((u_sw*1.6-T-.25)/.35,0.,1.);
   }
-  vec2 r1=vec2(18.*k)/u_res, r2=r1*.5;
-  vec3 fg=sc*.16;
-  for(int i=0;i<8;i++){ float a=float(i)*.785398; vec2 d=vec2(cos(a),sin(a)); fg+=texture2D(u_scene,uv+d*r1).rgb*.07+texture2D(u_scene,uv+d.yx*r2).rgb*.035; }
+  // 曇り：本物の曇りは奥がほとんど見えないので、大きくぼかす（3重の輪で拾う）
+  vec2 r1=vec2(34.*k)/u_res, r2=r1*.55, r0=r1*.25;
+  vec3 fg=sc*.04;
+  float jr=h2(gl_FragCoord.xy).x*.785398, js=.75+.5*h2(gl_FragCoord.yx+3.1).y;   // 画素ごとに拾う向きと距離をずらして、二重像を細かいざらつきに変える
+  r1*=js; r2*=js;
+  for(int i=0;i<8;i++){ float a=float(i)*.785398+jr; vec2 d=vec2(cos(a),sin(a)), e=vec2(cos(a+.39),sin(a+.39));
+    fg+=texture2D(u_scene,uv+d*r1).rgb*.05+texture2D(u_scene,uv+e*r2).rgb*.045+texture2D(u_scene,uv+d*r0).rgb*.025; }
   float l=dot(fg,vec3(.299,.587,.114));
   // 曇りの明るさは、奥の景色の大まかな明るさと逆に振る（暗い景色なら白く、明るい景色なら暗く曇らせて、拭いた字との差を作る）
   vec2 r3=vec2(70.*k)/u_res; float lb=0.;
   for(int i=0;i<6;i++){ float a=float(i)*1.0472+.3; lb+=dot(texture2D(u_scene,uv+vec2(cos(a),sin(a))*r3).rgb,vec3(.299,.587,.114)); }
   lb=(lb/6.+l)*.5;
-  float tgt=mix(.86,.2,smoothstep(.3,.7,lb));
-  fg=mix(fg,vec3(tgt)*vec3(.94,.97,1.03),.72);   // 曇り：ぼけて、色が抜けて、少し青み
+  float tgt=mix(.9,.42,smoothstep(.3,.75,lb));
+  fg=mix(fg,vec3(tgt)*vec3(.95,.98,1.02),.8+(1.-uv.y)*.1);   // 乳白色で厚く。下ほど濃い（水分が下にたまる）
+  // 細かい結露の粒：曇りの正体は無数の小さな粒。ざらっとした細かい点で質感を出す
+  vec2 mp=gl_FragCoord.xy/(3.2*k);
+  float md=vn(mp)*.6+vn(mp*1.9+5.3)*.4;
+  fg=fg*(1.-smoothstep(.6,.78,md)*.06)+smoothstep(.7,.82,md)*.05;   // 曇り：ぼけて、色が抜けて、少し青み
   fg=mix(fg,sc,q);   // 晴れたところは、ぼけも色抜けも取れる
   // 水滴：本物のガラスの水滴写真（Pexels・高域だけ取り出した明暗）を画面いっぱいに敷き、粒の凹凸で奥の景色を屈折させ、明暗を重ねる
   if(u_dton>.5){
     vec2 tuv=(uv-.5)*u_dts+u_dtc, e=vec2(1.5/3240.,1.5/2160.);
     float h=texture2D(u_dt,tuv).r*2.-1.;
     float hx=texture2D(u_dt,tuv+vec2(e.x,0.)).r-texture2D(u_dt,tuv-vec2(e.x,0.)).r, hy=texture2D(u_dt,tuv+vec2(0.,e.y)).r-texture2D(u_dt,tuv-vec2(0.,e.y)).r;
-    float dm=smoothstep(.06+qd*.35,.45+qd*.15,abs(h))*(1.-qd);   // 晴れるときは小さい粒から消える
+    float cl=smoothstep(.4,.75,vn(uv*vec2(u_res.x/u_res.y,1.)*2.6+u_sc.z+11.));   // 大きい粒はところどころに固まってつく
+    float dm=smoothstep(.22+qd*.3,.6+qd*.15,abs(h))*(1.-qd)*cl;   // 晴れるときは小さい粒から消える
     vec3 rf=texture2D(u_scene,uv-vec2(hx,hy)*.06).rgb;   // 粒は小さなレンズ：曇りを通さず、少しゆがんだ景色が見える
-    fg=mix(fg,rf,dm*.6)+h*.12*(1.-qd);
+    fg=mix(fg,rf*.9+.06,dm*.45)+h*.05*cl*(1.-qd);
   }
   float m=texture2D(u_gm,uv,1.).a, b=texture2D(u_gm,uv,4.).a;
   float c=smoothstep(.12,.88,m)*u_ct*(1.-q);   // 拭いた字：3秒周期で曇りかけては澄む
