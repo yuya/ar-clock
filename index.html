@@ -1488,9 +1488,9 @@ void main(){
   if(u_br<=.001){gl_FragColor=vec4(S,1.);return;}
   vec2 px=gl_FragCoord.xy/u_dpr, cp=u_res/u_dpr, a=vec2(cp.x/cp.y,1.);
   // 息の山：中央が厚く、端ほど薄い。当たり方のゆるいムラ（低周波だけ）で縁の形が毎回変わる
-  vec2 d=vec2((uv.x-.5)/.62,(1.-uv.y-.48)/.6); float r2=dot(d,d);
+  vec2 d=vec2((uv.x-.5)/.46,(1.-uv.y-.47)/.35); float r2=dot(d,d);
   vec2 np=uv*a*1.6+u_seed; float lo=(vn(np)-.5)*.7+(vn(np*2.3+5.1)-.5)*.3;
-  float m=1.3*exp(-r2*r2*1.3)*(1.+.35*lo)*u_br-u_ev;   // 大きな楕円：画面からはみ出し、四隅だけ少し曇りきらない
+  float m=min(1.6,3.2*exp(-r2*1.86)*(1.+.35*lo))*u_br-u_ev;   // 吐息の楕円（ガウス分布）：中央に時刻が収まる大きさ。縁は外側ほど薄い
   float f=m>.02?1.-exp(-(m-.02)/.09):0.;
   float n=vn(px/1.7)*.55+vn(px/3.9)*.45;          // 縁の核生成のばらつき（画素スケール）
   f=clamp(f+(n-.5)*1.3*f*(1.-f),0.,1.);
@@ -1856,7 +1856,7 @@ function glassA(){
   if (gOnAt < 0){ if (!cardOn) gClearAt = -1; return { br:0, ev:0 }; }
   const tb = Math.min(1, (now - gOnAt) / BREATH_MS), br = tb * tb * (3 - 2 * tb);
   let ev = .2;
-  if (gOffAt >= 0){ const te = Math.max(0, (now - gOffAt) / CLEAR_MS); ev = .2 + 1.9 * te * te;
+  if (gOffAt >= 0){ const te = Math.max(0, (now - gOffAt) / CLEAR_MS); ev = .2 + 1.6 * te * te;
     if (te >= 1){ gOnAt = gOffAt = -1; return { br:0, ev:0 }; } }
   return { br, ev };
 }
