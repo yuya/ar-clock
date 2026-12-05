@@ -268,7 +268,7 @@ body.coaching .card{visibility:hidden}
   display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; gap:0; text-align:left; overflow:auto;
   padding:calc(env(safe-area-inset-top) + 24px) max(24px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 24px) max(24px,env(safe-area-inset-left))}
 #start h2{position:absolute; left:max(24px,env(safe-area-inset-left)); top:calc(env(safe-area-inset-top) + 30px); font-family:var(--font-d); font-weight:800; font-size:15px; letter-spacing:.24em; margin:0; line-height:1}
-#start .catch{font-family:var(--font-d); font-weight:800; font-size:clamp(30px,9vw,44px); line-height:1.18; letter-spacing:.02em; margin:0; text-wrap:wrap; word-break:normal}
+#start .catch{font-family:var(--font-d); font-weight:800; font-size:min(44px,calc((min(100vw,480px) - 48px) / 10.6)); line-height:1.18; letter-spacing:.02em; margin:0; text-wrap:wrap; word-break:normal; white-space:pre-line; text-wrap:nowrap}
 html:lang(ja) #start .catch{white-space:nowrap; font-size:min(44px,calc((100vw - 48px) / 11.2))}
 #start p[data-i18n="desc"]{margin-top:14px; font-size:min(14px,3.5vw); font-weight:600; opacity:.88}
 #start .go{margin-top:36px; width:100%; max-width:460px; display:flex; flex-direction:column; align-items:stretch; gap:10px}
@@ -915,7 +915,7 @@ function beatPulse(){
 /* ───────────── 言語（既定は英語。設定で日本語に切り替え） ───────────── */
 const I18N = {
   en: {
-    catch:'Layer time on the view.', desc:'A clock that lays the time over the world through your lens.', cam:'Start camera', pick:'Choose photo or video', demo:'Watch the sample',
+    catch:'Now,\nlayered on the view.', desc:'A clock that overlays the current time on the world through your lens.', cam:'Start camera', pick:'Choose photo or video', demo:'Watch the sample',
     askT:'This plays sound', askD:'Play background music? You can change this any time in Settings.', yes:'Play', no:'Stay silent',
     settings:'Settings', close:'Close', flip:'Switch front / rear camera', gSound:'Sound', playOn:'▶ Play music', playOff:'■ Stop music', chime:'Time signal',
     gBase:'Base', color:'Color', mono:'Mono', monoTone:'Mono tone', light:'Light', dark:'Dark',
