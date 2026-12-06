@@ -112,6 +112,7 @@ body.k-glass .time.tk{animation:none}
    設定ボタンは場所・日付と同じ行にそろえる */
 body.native #menu[data-c="tr"], body.native #menu[data-c="tl"]{top:calc(var(--st) + 6px)}
 body.native #menu[data-c="br"], body.native #menu[data-c="bl"]{bottom:calc(var(--sb) + 2px)}
+body.native .recbar{top:calc(var(--st) - 4px)}   /* 録画の進みは、設定ボタンより上（ダイナミックアイランドのすぐ下） */
 /* ヒントは、アプリ側のボタン（歯車・カメラ切り替え）の上へ */
 body.native .hint{left:max(12px,var(--sl)); bottom:calc(var(--sb) + 70px)}
 .card.in{-webkit-clip-path:inset(0 0 0 0); clip-path:inset(0 0 0 0); transition:clip-path .55s cubic-bezier(.7,0,.2,1), -webkit-clip-path .55s cubic-bezier(.7,0,.2,1)}
