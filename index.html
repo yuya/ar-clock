@@ -1298,7 +1298,8 @@ function locate(){
   locState = 'getting'; syncLoc();
   navigator.geolocation.getCurrentPosition(pos => {
     // 国土地理院の逆ジオコーダ：緯度経度 → 市区町村コード。先頭2桁が都道府県コード
-    fetch('https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=' + pos.coords.latitude.toFixed(4) + '&lon=' + pos.coords.longitude.toFixed(4))
+    // 都道府県がわかれば足りるので、座標は約1km単位（小数第2位）に丸めてから送る
+    fetch('https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=' + pos.coords.latitude.toFixed(2) + '&lon=' + pos.coords.longitude.toFixed(2))
       .then(r => r.json()).then(j => {
         const cd = j && j.results && j.results.muniCd, n = cd ? parseInt(String(cd).padStart(5, '0').slice(0, 2), 10) : 0;
         if (n >= 1 && n <= 47) setPlace(PREF_EN[n - 1]); else abroad(pos);
