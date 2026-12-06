@@ -110,7 +110,10 @@ body.k-glass .time.tk{animation:none}
 .hx{position:absolute; left:0; top:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:pointer; -webkit-tap-highlight-color:transparent}
 /* アプリでは状態バーを隠しているので、場所はダイナミックアイランド（ノッチ）の左に、日付は画面のいちばん下に置く */
 body.native .tag.tl{top:calc(var(--st) * .47)}
-body.native .tag.br{bottom:calc(var(--sb) * .3 + 8px)}
+body.native .tag.br{bottom:calc(var(--sb) * .6 + 12px)}
+/* 設定ボタンも場所・日付と同じ高さにそろえる（上はダイナミックアイランドの横、下は日付の行） */
+body.native #menu[data-c="tr"], body.native #menu[data-c="tl"]{top:calc(var(--st) * .47 - 16px)}
+body.native #menu[data-c="br"], body.native #menu[data-c="bl"]{bottom:calc(var(--sb) * .6 - 4px)}
 /* ヒントは、アプリ側のボタン（歯車・カメラ切り替え）の上へ */
 body.native .hint{left:max(12px,var(--sl)); bottom:calc(var(--sb) + 70px)}
 .card.in{-webkit-clip-path:inset(0 0 0 0); clip-path:inset(0 0 0 0); transition:clip-path .55s cubic-bezier(.7,0,.2,1), -webkit-clip-path .55s cubic-bezier(.7,0,.2,1)}
@@ -191,7 +194,8 @@ body[data-gear="bl"] #flip{left:calc(max(12px,var(--sl)) + 54px)}
 .rec{position:fixed; z-index:8; left:50%; top:calc(var(--st) + 18px); transform:translateX(-50%); display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:99px; background:rgba(0,0,0,.55); color:#fff; font:800 12px/1 Archivo,sans-serif; letter-spacing:.18em; pointer-events:none}
 .rec i{width:9px; height:9px; border-radius:50%; background:#ff3b30; animation:recb 1s steps(2) infinite}
 @keyframes recb{50%{opacity:.2}}
-.recbar{position:fixed; z-index:8; left:0; right:0; top:0; height:3px; pointer-events:none; background:rgba(255,255,255,.25)}
+/* 録画の進み：画面の角丸やダイナミックアイランドに隠れないよう、安全な範囲の内側に置く */
+.recbar{position:fixed; z-index:8; left:max(20px,var(--sl)); right:max(20px,var(--sr)); top:calc(var(--st) + 8px); height:4px; border-radius:2px; overflow:hidden; pointer-events:none; background:rgba(255,255,255,.3)}
 .recbar b{display:block; height:100%; width:0; background:#ff3b30}
 .clipbar{position:fixed; z-index:6; left:50%; transform:translateX(-50%); bottom:calc(var(--sb) + 16px); display:flex; gap:8px; padding:8px; border-radius:99px}
 .clipbar button{white-space:nowrap; min-height:44px; padding:0 18px; border-radius:99px; font:800 13px/1 Archivo,sans-serif; letter-spacing:.08em}
