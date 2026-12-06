@@ -108,8 +108,6 @@ body.k-glass .time.tk{animation:none}
 /* Web 版の触覚：ボタンに重ねる透明なスイッチ */
 .hxon button{position:relative}
 .hx{position:absolute; left:0; top:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:pointer; -webkit-tap-highlight-color:transparent}
-/* アプリ（iOS）の中では、設定はアプリ側の画面に任せる */
-body.native #menu, body.native #flip, body.native .sheet, body.native .shade{display:none!important}
 /* アプリでは状態バーを隠しているので、場所はダイナミックアイランド（ノッチ）の左に、日付は画面のいちばん下に置く */
 body.native .tag.tl{top:calc(var(--st) * .47)}
 body.native .tag.br{bottom:calc(var(--sb) * .3 + 8px)}
@@ -1006,7 +1004,6 @@ function openSheet(o){
 }
 // 設定ボタンはつかんで動かせる。離すと、いちばん近い画面の角に吸い付く
 let corner = store.get('menuPos', 'br'); if (!['tl', 'tr', 'bl', 'br'].includes(corner)) corner = 'br';
-if (window.__arNativeApp) corner = 'tr';   // アプリの設定ボタンは右上に固定なので、場所・日付の配置もそれに合わせる
 elMenu.dataset.c = corner; document.body.dataset.gear = corner;
 // ホーム画面から開いたiPhoneでは、画面の端に固定した部品の「見た目」と「タップを受ける位置」がずれることがある。
 // そこで歯車への操作はボタン自身に頼らず、画面全体で指の位置を見て判定する（歯車のまわりを少し広めに取る）
@@ -1017,7 +1014,6 @@ function nearGear(x, y){
   return x >= r.left - mx && x <= r.right + mx && y >= r.top - my && y <= r.bottom + my;
 }
 document.addEventListener('pointerdown', ev => {
-  if (window.__arNativeApp) return;   // アプリの中では、設定はアプリ側の画面で開く
   if (sheetOpen || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   if (!$('start').hidden || !$('ask').hidden || !$('resume').hidden || !$('locAsk').hidden) return;   // 確認画面が出ている間は、そちらの操作を優先
   if (document.body.classList.contains('dim')) return;   // 歯車が消えている間の最初のタップは、歯車を戻すだけ（開かない）
@@ -2300,6 +2296,43 @@ if (labelsOn){ const c = getConsent(); if (c && c.v === 'yes') locate(); }
    設定パネルの中身そのものを「設定の一覧」として読み出し、外から押したり動かしたりできるようにする。
    アプリ側はこの一覧をそのまま自分の部品で描くので、Web に設定を足せばアプリにも出る。
    アプリの中（window.__arNativeApp が立っている）では、Web 側の歯車と設定パネルは隠す */
+/* アプリだけの設定（小窓・傾き・目覚ましなど）は、アプリが中身を渡してくる。設定パネルの「アプリ」タブに、Web と同じ部品で並べる
+   d = { tab:'アプリ', groups:[{ title, items:[{t:'toggle'|'button', id, label, on}, {t:'time', id, label, value:'07:00'}, {t:'note', text}] }] }
+   押す・変えるとアプリに { id, value } を返す。アプリは状態を変えて、もう一度 d を渡してくる */
+function appSettings(d){
+  if (!window.__arNativeApp || !d) return;
+  const send = m => { try{ window.webkit.messageHandlers.appset.postMessage(m); }catch(e){} };
+  let tb = document.querySelector('#tabs [data-tab=app]');
+  if (!tb){ tb = document.createElement('button'); tb.type = 'button'; tb.setAttribute('role', 'tab'); tb.dataset.tab = 'app'; tb.appendChild(document.createElement('span')); $('tabs').appendChild(tb); tb.addEventListener('click', () => showTab('app')); }
+  tb.firstChild.textContent = d.tab || 'App';
+  const body = document.querySelector('.sheet-body');
+  body.querySelectorAll('.grp[data-app]').forEach(g => g.remove());
+  (d.groups || []).forEach(gr => {
+    const g = document.createElement('div'); g.className = 'grp'; g.dataset.app = '1'; g.dataset.tab = 'app';
+    if (gr.title){ const h = document.createElement('h3'); h.textContent = gr.title; g.appendChild(h); }
+    let seg = null;
+    (gr.items || []).forEach(it => {
+      if (it.t === 'toggle' || it.t === 'button'){
+        if (!seg){ seg = document.createElement('div'); seg.className = 'seg'; g.appendChild(seg); }
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = it.label; b.setAttribute('aria-pressed', it.on ? 'true' : 'false');
+        b.addEventListener('click', () => { hapticTick('tap'); send({ id:it.id, value:it.t === 'toggle' ? !it.on : true }); });
+        seg.appendChild(b); return;
+      }
+      seg = null;
+      if (it.t === 'time'){
+        const w = document.createElement('div'); w.className = 'ptxt';
+        const l = document.createElement('label'); l.textContent = it.label; l.htmlFor = 'app-' + it.id;
+        const pin = document.createElement('div'); pin.className = 'pin';
+        const i = document.createElement('input'); i.type = 'time'; i.id = 'app-' + it.id; i.value = it.value || '07:00';
+        i.addEventListener('change', () => send({ id:it.id, value:i.value }));
+        pin.appendChild(i); w.append(l, pin); g.appendChild(w); return;
+      }
+      if (it.t === 'note'){ const p = document.createElement('p'); p.className = 'note'; p.textContent = it.text; g.appendChild(p); }
+    });
+    body.appendChild(g);
+  });
+  if (tab === 'app') showTab('app'); else body.querySelectorAll('.grp[data-app]').forEach(g => g.classList.remove('tabon'));
+}
 let arbN = 0;
 function schema(){
   const groups = [];
@@ -2350,7 +2383,9 @@ window.ARClock = {
   debug(){ const n = performance.now(); return { src:JSON.stringify(src), cardOn, rc:!!rc, clipHoldOn, quiet:clipQuiet(), sup:Math.round(clipSupUntil - n), unlock:Math.round(n - (A.unlockedAt || -1e9)), clipUrl:!!clipUrl, clipDown:!!clipDown, away:!!away }; },
   slide(id, v){ const el = $(id); if (el){ el.value = v; el.dispatchEvent(new Event('input', { bubbles:true })); } },
   // 自動確認用：最初の画面を「サンプル映像」で通す
-  start(sound){ $('demoStart').click(); setTimeout(() => $(sound ? 'soundYes' : 'soundNo').click(), 200); }
+  start(sound){ $('demoStart').click(); setTimeout(() => $(sound ? 'soundYes' : 'soundNo').click(), 200); },
+  appSettings,
+  openSettings(){ openSheet(true); }
 };
 if (window.__arNativeApp) document.body.classList.add('native');
 // アプリの中では、ボタンや映像に指が触れたときに、端末の振動（触覚）をアプリ側に頼む
@@ -2418,7 +2453,7 @@ document.querySelectorAll('.sheet .slide').forEach(sl => {
 });
 applyLang();
 const TAB_OF = { gSrc:'src', gBase:'base', gLook:'look', gFx:'fx', gMode:'view', gView:'view', gLang:'view', gSound:'sound', gStyle:'sound', gMood:'sound', gVol:'sound' };
-let tab = store.get('tab', 'look'); if (!['src', 'base', 'look', 'fx', 'view', 'sound'].includes(tab)) tab = 'look';
+let tab = store.get('tab', 'look'); if (!['src', 'base', 'look', 'fx', 'view', 'sound'].concat(window.__arNativeApp ? ['app'] : []).includes(tab)) tab = 'look';
 document.querySelectorAll('.sheet-body > .grp').forEach(g => { const h = g.querySelector('h3 [data-i18n], h3[data-i18n]'); g.dataset.tab = (h && TAB_OF[h.dataset.i18n]) || 'view'; });
 let thumbT = false, thumbBase = null, thumbLook = null, thumbQ = [];
 const thumbCv = document.createElement('canvas'); thumbCv.width = 200; thumbCv.height = 150; const thumbCtx = thumbCv.getContext('2d');
