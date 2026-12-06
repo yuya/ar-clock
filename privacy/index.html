@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AR CLOCK プライバシーポリシー / Privacy Policy</title>
+<meta name="description" content="iOSアプリ「AR Clock」のプライバシーポリシー。Privacy policy for the AR Clock iOS app.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+:root{ --ink:#101012; --mute:#66666c; --paper:#f6f4ee; --line:#dcd9d0; }
+@media (prefers-color-scheme: dark){ :root{ --ink:#f2f0ea; --mute:#a3a3aa; --paper:#101012; --line:#33333a; } }
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--paper); color:var(--ink); font:16px/1.75 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", sans-serif; }
+main{ max-width:720px; margin:0 auto; padding:40px 20px 80px; }
+nav{ font-size:14px; margin-bottom:32px; }
+nav a{ color:var(--ink); margin-right:16px; }
+h1{ font-size:24px; line-height:1.4; margin:0 0 8px; }
+h2{ font-size:17px; margin:32px 0 8px; }
+section + section{ border-top:1px solid var(--line); margin-top:56px; padding-top:40px; }
+table{ width:100%; border-collapse:collapse; font-size:14px; margin:12px 0; }
+th,td{ text-align:left; vertical-align:top; padding:8px; border:1px solid var(--line); }
+.meta{ color:var(--mute); font-size:14px; }
+ul{ padding-left:1.2em; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#ja">日本語</a><a href="#en">English</a></nav>
+
+<section id="ja" lang="ja">
+<h1>AR Clock プライバシーポリシー</h1>
+<p>Yuya Hashimoto（以下「運営者」）は、iOSアプリ「AR Clock」（以下「本アプリ」）での利用者の情報の取り扱いを、次のとおり定めます。</p>
+
+<h2>1. 基本方針</h2>
+<p>本アプリは、カメラの映像や設定を利用者の端末の中で処理します。運営者のサーバーに利用者の情報を送ることはありません。広告、アクセス解析、トラッキングの仕組みはなく、アカウント登録もありません。外部のサービスと通信するのは、第3条と第4条に書いた場合だけです。</p>
+
+<h2>2. 本アプリが扱う情報と使い道</h2>
+<ul>
+<li>カメラの映像：目の前の景色にフィルタをかけて画面に表示するために使います。映像は端末内で処理し、保存も送信もしません。マイクは使いません。</li>
+<li>位置情報：地名表示をオンにし、アプリ内の確認と端末の許可の両方に同意したときだけ、現在地を取得します。使い道は画面に都道府県名（日本国外では国名）を出すことだけです。座標は保存しません。</li>
+<li>動きのセンサー：ガラスの表示で、しずくを端末の傾きの方向へ流すために使います。アプリを開いている間だけ端末内で読み取り、記録しません。設定で止められます。</li>
+<li>通知：目覚まし機能をオンにしたとき、設定した時刻に知らせるため、通知の許可を求めます。通知は端末内で予約するもので、運営者のサーバーを通りません。</li>
+<li>設定：表示の好み、目覚ましの時刻、自分で入力した地名、位置情報の利用に同意したかどうかとその日時を、端末内に保存します。</li>
+<li>小窓（ピクチャ・イン・ピクチャ）とウィジェット：時計の表示を端末内で描くもので、情報を送ることはありません。</li>
+</ul>
+
+<h2>3. 位置情報の外部への送信</h2>
+<p>地名表示を使うとき、都道府県名や国名を調べるために、現在地の座標を次のサービスに送ります。名前やメールアドレスなど、利用者を特定する情報は一緒に送りません。</p>
+<table>
+<tr><th>送り先</th><th>送るもの</th><th>目的</th></tr>
+<tr><td>国土地理院（逆ジオコーディングAPI）</td><td>緯度と経度（小数第2位まで、約1km単位）</td><td>都道府県を調べる</td></tr>
+<tr><td>BigDataCloud（Reverse Geocoding API）</td><td>緯度と経度（小数第2位まで、約1km単位）</td><td>国名を調べる。国土地理院で都道府県がわからなかったときだけ</td></tr>
+</table>
+<p>どちらへも座標を約1km単位に丸めてから送るため、正確な現在地は伝わりません。そのぶん、県境の近くでは隣の都道府県名が表示されることがあります。送り先での情報の扱いは、それぞれの運営者の定めに従います。地名表示をオフにするか、アプリ内で同意を取り消すと、送信は止まります。端末の設定から位置情報の許可を取り消すこともできます。</p>
+
+<h2>4. フォントの読み込み</h2>
+<p>本アプリは、画面の文字に使うフォントを、起動時にGoogle Fontsから読み込みます。この通信の性質上、利用者のIPアドレスや端末の種類などの情報がGoogleに伝わります。その扱いはGoogleのプライバシーポリシーに従います。</p>
+
+<h2>5. 第三者への提供</h2>
+<p>第3条と第4条の場合を除き、運営者は利用者の情報を第三者に提供しません。本アプリ内のリンクから開いた外部のウェブサイトでは、そのサイトのポリシーが適用されます。</p>
+
+<h2>6. データの削除</h2>
+<p>本アプリを削除すると、本アプリが端末に保存した設定はすべて消えます。位置情報の利用への同意は、アプリ内のメニューからいつでも取り消せます。</p>
+
+<h2>7. 本ポリシーの変更</h2>
+<p>本ポリシーを変更するときは、このページで改定内容と改定日をお知らせします。</p>
+
+<h2>8. お問い合わせ</h2>
+<p><a href="mailto:mail@yuya.im">mail@yuya.im</a></p>
+
+<p class="meta">制定日：2026年12月6日</p>
+</section>
+
+<section id="en" lang="en">
+<h1>AR Clock Privacy Policy</h1>
+<p>This policy explains how Yuya Hashimoto ("we") handles your information in the iOS app AR Clock ("the App").</p>
+
+<h2>1. Our approach</h2>
+<p>The App processes camera images and settings on your device. We never receive your information on our servers. The App has no ads, no analytics, no tracking and no accounts. It talks to outside services only in the cases described in sections 3 and 4.</p>
+
+<h2>2. What the App uses and why</h2>
+<ul>
+<li>Camera: to show the scene in front of you with a filter. Images are processed on your device and are never saved or sent. The microphone is not used.</li>
+<li>Location: only when you turn on the place label and agree both in the App and in the system prompt. It is used only to show your prefecture (or, outside Japan, your country). Coordinates are not stored.</li>
+<li>Motion sensors: to let drops on the glass run the way your device is tilted. Read on your device only while the App is open, and never recorded. You can turn this off in settings.</li>
+<li>Notifications: when you turn on the alarm, the App asks for permission so it can alert you at the time you set. Alerts are scheduled on your device and do not pass through our servers.</li>
+<li>Settings: your display preferences, alarm time, any place name you type, and whether and when you agreed to location use are stored on your device.</li>
+<li>Picture in Picture and widgets: the clock is drawn on your device. Nothing is sent.</li>
+</ul>
+
+<h2>3. Location sent to outside services</h2>
+<p>When the place label is on, the App sends your coordinates to the services below to look up a prefecture or country name. Nothing that identifies you, such as your name or email address, is sent with them.</p>
+<table>
+<tr><th>Service</th><th>What is sent</th><th>Why</th></tr>
+<tr><td>Geospatial Information Authority of Japan (reverse geocoder)</td><td>Latitude and longitude, rounded to 2 decimal places (about 1 km)</td><td>To find the prefecture</td></tr>
+<tr><td>BigDataCloud (Reverse Geocoding API)</td><td>Latitude and longitude, rounded to 2 decimal places (about 1 km)</td><td>To find the country, only when the prefecture could not be found</td></tr>
+</table>
+<p>Because coordinates are rounded to about 1 km before they are sent, your exact location is never shared. Near a prefecture border, this may show the neighboring prefecture. Each service handles this information under its own policy. Turning off the place label or withdrawing your consent in the App stops these requests. You can also turn off location access in your device settings.</p>
+
+<h2>4. Fonts</h2>
+<p>The App loads its fonts from Google Fonts when it starts. As with any web request, this lets Google see your IP address and basic device information. Google handles this under its own privacy policy.</p>
+
+<h2>5. Sharing with third parties</h2>
+<p>Apart from sections 3 and 4, we do not share your information with anyone. Websites you open from links in the App have their own policies.</p>
+
+<h2>6. Deleting your data</h2>
+<p>Deleting the App removes all settings it saved on your device. You can withdraw consent to location use at any time from the App's menu.</p>
+
+<h2>7. Changes to this policy</h2>
+<p>If we change this policy, we will post the changes and the new date on this page.</p>
+
+<h2>8. Contact</h2>
+<p><a href="mailto:mail@yuya.im">mail@yuya.im</a></p>
+
+<p class="meta">Effective date: December 6, 2026</p>
+</section>
+</main>
+</body>
+</html>
