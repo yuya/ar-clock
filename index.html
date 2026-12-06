@@ -108,12 +108,10 @@ body.k-glass .time.tk{animation:none}
 /* Web 版の触覚：ボタンに重ねる透明なスイッチ */
 .hxon button{position:relative}
 .hx{position:absolute; left:0; top:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:pointer; -webkit-tap-highlight-color:transparent}
-/* アプリでは状態バーを隠しているので、場所はダイナミックアイランド（ノッチ）の左に、日付は画面のいちばん下に置く */
-body.native .tag.tl{top:calc(var(--st) * .47)}
-body.native .tag.br{bottom:calc(var(--sb) * .6 + 12px)}
-/* 設定ボタンも場所・日付と同じ高さにそろえる（上はダイナミックアイランドの横、下は日付の行） */
-body.native #menu[data-c="tr"], body.native #menu[data-c="tl"]{top:calc(var(--st) * .47 - 16px)}
-body.native #menu[data-c="br"], body.native #menu[data-c="bl"]{bottom:calc(var(--sb) * .6 - 4px)}
+/* アプリの中：場所・日付・設定ボタンは、画面の端から安全な範囲（ダイナミックアイランドの下・ホームバーの上）の内側に置く。
+   設定ボタンは場所・日付と同じ行にそろえる */
+body.native #menu[data-c="tr"], body.native #menu[data-c="tl"]{top:calc(var(--st) + 6px)}
+body.native #menu[data-c="br"], body.native #menu[data-c="bl"]{bottom:calc(var(--sb) + 2px)}
 /* ヒントは、アプリ側のボタン（歯車・カメラ切り替え）の上へ */
 body.native .hint{left:max(12px,var(--sl)); bottom:calc(var(--sb) + 70px)}
 .card.in{-webkit-clip-path:inset(0 0 0 0); clip-path:inset(0 0 0 0); transition:clip-path .55s cubic-bezier(.7,0,.2,1), -webkit-clip-path .55s cubic-bezier(.7,0,.2,1)}
