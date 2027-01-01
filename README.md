@@ -29,6 +29,8 @@
 
 `index.html` とサンプル映像の `sample.mp4` で動きます。カメラはHTTPS（または localhost）でしか使えないので、GitHub Pagesなどで配信してください。
 
+サンプル映像の出典：[Time Lapse Video Of People Crossing The Street](https://www.pexels.com/video/time-lapse-video-of-people-crossing-the-street-853960/)（Coverr / Pexels、[Pexels ライセンス](https://www.pexels.com/license/)）。往復再生用に編集しています。
+
 ローカルで試す場合：
 
 ```
