@@ -1224,17 +1224,34 @@ function setHold(h){
   cardHold = h; const v = pv(); if (!v) return;
   if (h) v.pause(); else ppPlay();
 }
+// 選んだ動画・撮ったクリップのつなぎ直し：小窓などでアプリを離れている間に、端末が映像の読み込みを捨てることがある。
+// そうなると play() を何度呼んでも動かないので、同じ映像を読み込み直して、止まったところから続ける
+let fileTry = 0;
+function fileReload(){
+  const v = video, t = v.currentTime || 0; if (src.kind !== 'file' || ++fileTry > 5) return;   // 進まないまま5回で、あきらめる
+  pp.rev = false; pp.busy = false; v._rs = 0;
+  v.addEventListener('loadedmetadata', () => { if (isFinite(v.duration) && t > .1 && t < v.duration - .3){ try{ v.currentTime = t; }catch(e){} } }, { once:true });
+  if (src.clip && clipFile){ const old = clipUrl; clipUrl = URL.createObjectURL(clipFile); v.src = clipUrl; if (old) URL.revokeObjectURL(old); }
+  v.load(); if (!held()) v.play().catch(() => {});
+}
+// 戻ってきた直後：少し待っても動きだしていなければ、すぐにつなぎ直す
+function fileCheck(){
+  if (src.kind !== 'file') return;
+  const t = video.currentTime; fileTry = 0;
+  setTimeout(() => { if (src.kind === 'file' && !document.hidden && !held() && !pp.rev && video.currentTime === t) fileReload(); }, 1000);
+}
 // 見張り：映像が止まっていたら再開する。バックグラウンド復帰でカメラが切れていたらつなぎ直す
-let lastCT = -1, stall = 0, camRetry = 0, restarting = false;
+let lastCT = -1, stall = 0, camRetry = 0, fileBad = 0, restarting = false;
 function watchdog(){
   updateTag();
   if (src.kind === 'demo'){ if (!document.hidden && !held() && demoVid.paused) demoPlay(); stall = 0; return; }
   if (document.hidden || restarting || frozen || away || cardHold || (src.kind !== 'camera' && src.kind !== 'file')) { stall = 0; return; }
   const ct = video.currentTime; stall = ((video.paused && !pp.rev) || ct === lastCT) ? stall + 1 : 0; lastCT = ct;
-  if (stall === 0) camRetry = 0;
+  if (stall === 0){ camRetry = 0; fileBad = 0; fileTry = 0; }
   if (stall < 2) return;
   stall = 0;
   if (src.kind === 'file' && pp.rev){ video._rs = (video._rs || 0) + 1; if (video._rs >= 2){ revFail(video); return; } }
+  if (src.kind === 'file' && (video.error || ++fileBad >= 2)){ fileBad = 0; fileReload(); return; }   // play() し直しても動かない
   if (src.kind === 'file'){ if (pp.rev || video.ended || (video.duration && ct >= video.duration - .1)) revStart(); else video.play().catch(() => {}); return; }
   const tr = stream && stream.getVideoTracks()[0];
   if (!tr || tr.readyState !== 'live' || ++camRetry >= 3){ camRetry = 0; restarting = true; startCamera().then(() => { restarting = false; }, () => { restarting = false; }); }
@@ -2271,7 +2288,7 @@ function comeBack(){
   if (window.__arNativeApp){ autoResume(); return; }
   resumeBox.hidden = false; $('resCam').hidden = !away.cam; $('resSnd').hidden = away.cam;
 }
-function resumeDone(){ resumeBox.hidden = true; away = null; lastSec = -1; restoreOut(); filePlay(); demoPlay(); syncSrc(); }
+function resumeDone(){ resumeBox.hidden = true; away = null; lastSec = -1; restoreOut(); if (src.kind === 'file'){ pp.rev = false; pp.busy = false; } filePlay(); fileCheck(); demoPlay(); syncSrc(); }
 const toSound = () => { $('resCam').hidden = true; $('resSnd').hidden = false; };
 $('resCamYes').addEventListener('click', () => { restarting = true; startCamera().then(() => { restarting = false; toSound(); }); });
 $('resCamNo').addEventListener('click', () => { src = { kind:'demo' }; syncSrc(); toSound(); });
@@ -2429,8 +2446,8 @@ if (IOS_WEB){
 function autoResume(){
   const a = away; clearTimeout(A.closeT);
   const fin = () => {
-    if (a.snd){ clearInterval(A.timer); if (A.ctx){ try{ A.ctx.close(); }catch(e){} } A.ctx = null; A.playing = false; play(); }
-    resumeDone();
+    try{ if (a.snd){ clearInterval(A.timer); if (A.ctx){ try{ A.ctx.close(); }catch(e){} } A.ctx = null; A.playing = false; play(); } }
+    finally{ resumeDone(); }   // 音の作り直しに失敗しても、映像は必ず動かし直す
   };
   // アプリが音の出口を開き直すのを少し待ってから作り直す
   if (a.snd && !a.cam){ setTimeout(fin, 350); return; }
